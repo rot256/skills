@@ -113,6 +113,21 @@ process(&data, true, false);
 process(&data, Compression::Strong, Encryption::None);
 ```
 
+## Return Errors from Validation Checks
+
+For checks where failure is "an error", return `Result<(), Error>` instead of `bool`.
+This preserves the failure reason and lets callers compose checks with `?`,
+returning early on the first error.
+Reserve `bool` for predicates where both outcomes are normal.
+
+```rust
+// Bad: discards the failure reason
+fn check_abc(value: &Abc) -> bool;
+
+// Good: reports why the check failed
+fn check_abc(value: &Abc) -> Result<(), Error>;
+```
+
 ## Scope Mutability
 
 ```rust
@@ -205,6 +220,38 @@ cargo add --dev mockall
 ```
 
 This ensures correct syntax, validates crate names, and resolves compatible versions automatically.
+
+## Keep Paths Short at Use Sites
+
+Avoid long qualified paths such as `abc::def::sub::Value` in type annotations
+and expressions. Import either the module or the item:
+
+```rust
+// Bad: long path at the use site
+let value: abc::def::sub::Value = get_value();
+
+// Good: retain module context
+use abc::def::sub;
+let value: sub::Value = get_value();
+
+// Good: import the item directly
+use abc::def::sub::Value;
+let value: Value = get_value();
+```
+
+## Prefer `crate::` over `super::`
+
+For paths within the current crate, prefer `crate::` over `super::`, especially
+chains such as `super::super::`. Paths rooted at `crate::` make the module
+location explicit and avoid depending on the importing module's nesting depth.
+
+```rust
+// Bad: relative to the current module's parents
+use super::super::model::Value;
+
+// Good: rooted at the crate
+use crate::model::Value;
+```
 
 ## Combine Imports
 
